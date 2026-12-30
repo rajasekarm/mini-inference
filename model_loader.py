@@ -22,7 +22,10 @@ def load_config() -> dict:
 def load_weights(device: str = DEVICE) -> dict[str, torch.Tensor]:
     # Just a dictionary: tensor name -> tensor. The file holds numbers, not computation.
     # The tensors have requires_grad=False, so they are already frozen.
-    return load_file(hf_hub_download(MODEL_ID, "model.safetensors"), device=device)
+    weights = load_file(hf_hub_download(MODEL_ID, "model.safetensors"), device=device)
+    # The file uses bfloat16 (2 bytes per number). We compute in float32 (4 bytes), which holds
+    # the same values exactly, takes twice the memory and rounds less during the forward pass.
+    return {name: tensor.float() for name, tensor in weights.items()}
 
 
 def self_check(config: dict, weights: dict[str, torch.Tensor]) -> None:
